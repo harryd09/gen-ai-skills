@@ -30,7 +30,6 @@ def init_project(base: Path | None = None) -> Path:
     """Create .nano-banana/ with default files. Returns the project dir path."""
     d = project_dir(base)
     _ensure_dir(d)
-    _ensure_dir(d / "images")
 
     for name, default in [
         ("config.json", ProjectConfig().model_dump()),

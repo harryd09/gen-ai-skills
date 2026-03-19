@@ -25,6 +25,37 @@ console = Console()
 
 
 # ===========================================================================
+# models
+# ===========================================================================
+
+
+@app.command()
+def models() -> None:
+    """List supported models and aliases."""
+    from rich.table import Table
+
+    from .models import DEFAULT_MODEL_ALIAS, MODEL_ALIASES
+
+    table = Table(show_header=True, title="Supported Models")
+    table.add_column("Alias")
+    table.add_column("OpenRouter Model ID")
+    table.add_column("")
+
+    seen: set[str] = set()
+    for alias, model_id in MODEL_ALIASES.items():
+        default = " (default)" if alias == DEFAULT_MODEL_ALIAS else ""
+        # Group aliases that point to the same model
+        if model_id in seen:
+            table.add_row(alias, "[dim]↑ same[/dim]", "")
+        else:
+            seen.add(model_id)
+            table.add_row(alias, model_id, default)
+
+    console.print(table)
+    console.print("\n[dim]Any OpenRouter model ID also works: nano-banana generate \"prompt\" -m google/some-model-id[/dim]")
+
+
+# ===========================================================================
 # init
 # ===========================================================================
 
@@ -44,7 +75,8 @@ def init(
     console.print("  prompts.json  — prompt library")
     console.print("  gallery.json  — generation ratings")
     console.print("  costs.json    — cost tracking")
-    console.print("  images/       — generated images")
+    console.print()
+    console.print("[dim]Images will be saved to nano-banana-images/ in your working directory.[/dim]")
 
 
 # ===========================================================================
@@ -99,12 +131,11 @@ def generate(
 
         return
 
-    # Determine output dir — use project images/ if initialized and no explicit dir
-    base = None
+    # Determine output dir — use nano-banana-images/ in working directory by default
+    base = Path.cwd() if is_initialized() else None
     out_dir = dir
-    if dir == "." and is_initialized():
-        base = Path.cwd()
-        out_dir = str(get_proj_dir() / "images")
+    if dir == ".":
+        out_dir = str(Path.cwd() / "nano-banana-images")
 
     try:
         record, cost_entry = generate_image(

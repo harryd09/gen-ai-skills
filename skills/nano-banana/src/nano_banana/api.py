@@ -14,9 +14,10 @@ from .project import load_global_env
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 
 # Cost rates per 1M tokens (approximate for Gemini via OpenRouter)
+# Cost rates per 1M tokens (from OpenRouter pricing)
 COST_RATES: dict[str, dict[str, float]] = {
-    "google/gemini-2.0-flash-exp:free": {"input": 0.0, "output": 0.0},
-    "google/gemini-2.5-pro-preview": {"input": 2.0, "output": 120.0},
+    "google/gemini-3.1-flash-image-preview": {"input": 0.50, "output": 3.0, "image_output": 60.0},
+    "google/gemini-3-pro-image-preview": {"input": 2.0, "output": 12.0, "image_output": 120.0},
 }
 
 
@@ -52,9 +53,11 @@ def get_api_key(cli_key: str | None = None) -> str:
 
 
 def _calculate_cost(model: str, prompt_tokens: int, output_tokens: int) -> float:
-    rates = COST_RATES.get(model, {"input": 1.0, "output": 60.0})
+    """Calculate cost. Uses image_output rate since we're generating images."""
+    rates = COST_RATES.get(model, {"input": 1.0, "output": 3.0, "image_output": 60.0})
     input_cost = (prompt_tokens / 1_000_000) * rates["input"]
-    output_cost = (output_tokens / 1_000_000) * rates["output"]
+    # Image generation uses the image output token rate
+    output_cost = (output_tokens / 1_000_000) * rates["image_output"]
     return input_cost + output_cost
 
 
@@ -113,6 +116,7 @@ def generate_image(
     request_body = {
         "model": resolved_model,
         "messages": [{"role": "user", "content": content}],
+        "modalities": ["image", "text"],
         "max_tokens": 4096,
     }
 
@@ -153,50 +157,59 @@ def generate_image(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if output_path:
-        final_path = out_dir / output_path
+        # Add .png extension if not present
+        op = output_path if "." in output_path else f"{output_path}.png"
+        final_path = out_dir / op
     else:
+        import re as _re
         from datetime import datetime, timezone
         ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        final_path = out_dir / f"nano-gen-{ts}.png"
+        # Create slug from first few words of prompt
+        slug = _re.sub(r'[^a-z0-9]+', '-', prompt[:40].lower()).strip('-')
+        model_short = "nb2" if "flash" in resolved_model else "pro" if "pro" in resolved_model else "gen"
+        final_path = out_dir / f"{model_short}-{slug}-{ts}.png"
 
-    # Handle response — check for inline image data or URL
+    # Handle response — images come back in message["images"] for Gemini multimodal models
     image_saved = False
 
-    # Check for multimodal response with image parts
-    if isinstance(msg_content, list):
-        for part in msg_content:
-            if isinstance(part, dict):
-                if part.get("type") == "image_url":
-                    url = part.get("image_url", {}).get("url", "")
-                    if url.startswith("data:"):
-                        # Base64 inline image
-                        _, b64 = url.split(",", 1)
-                        final_path.write_bytes(base64.b64decode(b64))
-                        image_saved = True
-                        break
-                    elif url.startswith("http"):
-                        # Download from URL
-                        with httpx.Client(timeout=60.0) as dl:
-                            img_resp = dl.get(url)
-                            img_resp.raise_for_status()
-                            final_path.write_bytes(img_resp.content)
-                            image_saved = True
-                            break
-
-    # If content is a string, check for markdown image or base64
-    if not image_saved and isinstance(msg_content, str):
-        import re
-        # Check for markdown image URL
-        url_match = re.search(r'!\[.*?\]\((https?://[^\)]+)\)', msg_content)
-        if url_match:
+    def _save_from_url(url: str, path: Path) -> Path:
+        """Save image from data URL or http URL. Returns actual path (may adjust extension)."""
+        if url.startswith("data:"):
+            header, b64 = url.split(",", 1)
+            mime = header.split(":")[1].split(";")[0] if ":" in header else "image/png"
+            ext_map = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+            ext = ext_map.get(mime, ".png")
+            path = path.with_suffix(ext)
+            path.write_bytes(base64.b64decode(b64))
+        else:
             with httpx.Client(timeout=60.0) as dl:
-                img_resp = dl.get(url_match.group(1))
+                img_resp = dl.get(url)
                 img_resp.raise_for_status()
-                final_path.write_bytes(img_resp.content)
+                path.write_bytes(img_resp.content)
+        return path
+
+    # Primary path: OpenRouter returns images in message.images list
+    images = message.get("images") or []
+    for img in images:
+        if isinstance(img, dict):
+            url = img.get("image_url", {}).get("url", "")
+            if url.startswith("data:") or url.startswith("http"):
+                final_path = _save_from_url(url, final_path)
                 image_saved = True
+                break
+
+    # Fallback: check content parts (other models may use this format)
+    if not image_saved and isinstance(msg_content, list):
+        for part in msg_content:
+            if isinstance(part, dict) and part.get("type") == "image_url":
+                url = part.get("image_url", {}).get("url", "")
+                if url.startswith("data:") or url.startswith("http"):
+                    final_path = _save_from_url(url, final_path)
+                    image_saved = True
+                    break
 
     if not image_saved:
-        # Save the text response for debugging
+        # Save raw response for debugging
         final_path = final_path.with_suffix(".txt")
         final_path.write_text(
             msg_content if isinstance(msg_content, str) else str(msg_content)

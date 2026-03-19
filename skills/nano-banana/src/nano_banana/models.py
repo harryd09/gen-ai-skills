@@ -48,10 +48,10 @@ class AspectRatio(str, Enum):
 # ---------------------------------------------------------------------------
 
 MODEL_ALIASES: dict[str, str] = {
-    "flash": "google/gemini-2.0-flash-exp:free",
-    "nb2": "google/gemini-2.0-flash-exp:free",
-    "pro": "google/gemini-2.5-pro-preview",
-    "nb-pro": "google/gemini-2.5-pro-preview",
+    "flash": "google/gemini-3.1-flash-image-preview",
+    "nb2": "google/gemini-3.1-flash-image-preview",
+    "pro": "google/gemini-3-pro-image-preview",
+    "nb-pro": "google/gemini-3-pro-image-preview",
 }
 
 DEFAULT_MODEL_ALIAS = "flash"

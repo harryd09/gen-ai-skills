@@ -46,6 +46,23 @@ Reference prompts (11K+) are bundled in `references/` — fully standalone, no e
 - SKILL.md uses `{SKILL_DIR}` to reference bundled files relative to the skill's installed location
 - Data storage is JSON files (git-friendly, Claude-readable)
 
+## Change Propagation
+
+When making any change to code or docs, always update ALL affected locations. Changes are never isolated to a single file. Check every item:
+
+- `models.py` — model aliases, IDs, defaults
+- `api.py` — cost rates, API logic
+- `cli.py` — command definitions, help text
+- `SKILL.md` — models table, CLI reference, workflow examples, cost info
+- `AGENTS.md` — conventions, module descriptions
+- `README.md` (top-level) — installation instructions, commands list
+
+Examples of changes that touch multiple files:
+- **New model added**: `models.py` (alias + ID) → `api.py` (cost rates) → `cli.py` (if help text mentions models) → `SKILL.md` (models table + CLI reference)
+- **New CLI command**: `cli.py` (command def) → `SKILL.md` (CLI reference section + workflow if relevant)
+- **Cost rates changed**: `api.py` (rates dict) → `SKILL.md` (models table cost estimates)
+- **New feature/option**: source code → `SKILL.md` (CLI reference + workflow) → `README.md` (if user-facing)
+
 ## Development
 
 - **Runtime:** Python 3.12 with uv

@@ -41,10 +41,10 @@ Resolution order: `--api-key` flag > `OPENROUTER_API_KEY` env > project `.env` >
 
 | Alias | OpenRouter Model | Use When |
 |-------|-----------------|----------|
-| `flash` (default) | `google/gemini-2.0-flash-exp:free` | Fast iterations, free tier |
-| `pro` | `google/gemini-2.5-pro-preview` | Highest quality needed |
+| `flash`/`nb2` (default) | `google/gemini-3.1-flash-image-preview` | Nano Banana 2 — fast, cheap (~$0.067/1K image) |
+| `pro`/`nb-pro` | `google/gemini-3-pro-image-preview` | Nano Banana Pro — highest quality (~$0.134/1K image) |
 
-Any OpenRouter model ID also works: `nano-banana generate "prompt" -m google/gemini-2.5-flash-preview`
+Any OpenRouter model ID also works: `nano-banana generate "prompt" -m google/some-model-id`
 
 ## Prompt Patterns
 
@@ -130,7 +130,7 @@ nano-banana generate "edit: white background" -r input.png   # reference image
 nano-banana generate "prompt" --dry-run                      # preview only
 ```
 
-Image saved to `.nano-banana/images/`, logged to gallery and costs.
+Image saved to `nano-banana-images/` in the working directory (naming: `{model}-{prompt-slug}-{timestamp}.png`), logged to gallery and costs.
 
 ### Step 5: Review & Rate
 
@@ -165,6 +165,7 @@ Apply: reuse style keywords from high-rated, avoid patterns from low-rated, chec
 # Project
 nano-banana init [--project-dir PATH]
 nano-banana config show | set KEY VALUE
+nano-banana models                         # list supported models and aliases
 
 # Generate
 nano-banana generate "PROMPT" [-o name] [-s 512|1K|2K|4K] [-a 1:1|16:9|...] [-m flash|pro|ID] [-d dir] [-r ref.png] [--dry-run] [--save|--no-save]
@@ -188,11 +189,14 @@ nano-banana costs [--project]
 ## Per-Project Data
 
 ```
-project/.nano-banana/
-├── config.json        # default_model, default_size
-├── prompts.json       # user prompt library
-├── gallery.json       # ratings and feedback
-├── generations.json   # generation history
-├── costs.json         # cost log
-└── images/            # generated images
+project/
+├── nano-banana-images/                # generated images ({model}-{slug}-{timestamp}.png)
+│   ├── nb2-cyberpunk-cityscape-20260319-091500.png
+│   └── pro-portrait-golden-hour-20260319-092000.png
+└── .nano-banana/
+    ├── config.json        # default_model, default_size
+    ├── prompts.json       # user prompt library
+    ├── gallery.json       # ratings and feedback
+    ├── generations.json   # generation history
+    └── costs.json         # cost log
 ```
