@@ -38,6 +38,32 @@ Key modules:
 
 Reference prompts (11K+) are bundled in `references/` — fully standalone, no external downloads.
 
+### comfyui-helper
+
+ComfyUI assistant skill for navigating the ComfyUI web UI, downloading models, building workflows, and troubleshooting. Designed for beginners.
+
+**One component:**
+1. **Skill** (`SKILL.md` + `references/`) — installed to `~/.claude/skills/comfyui-helper/`, teaches Claude ComfyUI workflows and environment management
+
+**No CLI tool** — uses Claude's built-in tools (Bash for SSH, WebFetch for URLs, Read for JSON analysis).
+
+**Environments:**
+- `local` — ComfyUI standalone installer on Windows machine, accessed via LAN/SMB from Mac
+- `runpod` — RunPod cloud GPU server, accessed via SSH
+
+**Reference files** (loaded on-demand, not all at once):
+- `directory-structure.md` — ComfyUI folder layout, model paths, extra_model_paths.yaml
+- `models-guide.md` — All supported models: downloads, placement, nodes, VRAM requirements
+- `workflows/video-generation.md` — LTX Video 2.3 and WAN 2.1 workflows
+- `workflows/image-generation.md` — Flux, SDXL, Qwen workflows and image editing
+- `runpod-guide.md` — SSH setup, model installation, pod management
+- `windows-lan-guide.md` — SMB shares, file access, Windows firewall
+- `workflow-analysis.md` — Reading/fixing workflow JSON files
+- `youtube-tutorials.md` — Summarizing ComfyUI tutorial videos
+- `troubleshooting.md` — Common errors and fixes
+
+**Supported models:** LTX Video 2.3, WAN 2.1, Flux.1 (Dev/Schnell/Fill/Kontext/Redux), SDXL, Qwen2-VL
+
 ## Conventions
 
 - Model aliases (e.g., `flash`, `pro`) map to full OpenRouter model IDs in `models.py`

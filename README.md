@@ -8,6 +8,10 @@ A collection of Claude Code skills for generative AI image and video creation.
 
 Prompt crafting, management, and AI image generation using Google Gemini models via OpenRouter API. Features per-project galleries with self-correction through feedback on past generations. Ships with 11,000+ bundled reference prompts.
 
+### comfyui-helper
+
+ComfyUI assistant for beginners. Helps navigate the ComfyUI web UI, download and place models in the correct folders, build video (LTX Video, WAN 2.1) and image (Flux, SDXL) generation workflows, analyze workflow JSON files, and summarize YouTube tutorials. Supports local Windows LAN and RunPod cloud environments.
+
 ## Installation
 
 Install all skills and CLI tools with one command:

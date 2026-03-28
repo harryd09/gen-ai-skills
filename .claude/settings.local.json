@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": [
+    "hostinger"
+  ],
+  "enableAllProjectMcpServers": true
+}
